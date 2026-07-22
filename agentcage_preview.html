@@ -1,0 +1,493 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+.acage-root{
+  --ink:#0A0F14; --panel:#111820; --panel-alt:#141D26; --line:#22303B;
+  --text:#E7EDF2; --muted:#7E8FA0; --cyan:#4FD1C5; --amber:#F2B84B;
+  --red:#FF6B6B; --violet:#A48CFF;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+  --sans:'IBM Plex Sans', system-ui, sans-serif;
+  background:var(--ink); color:var(--text); font-family:var(--sans);
+  border-radius:14px; padding:20px; box-sizing:border-box;
+}
+.acage-root *{ box-sizing:border-box; }
+.acage-topbar{ display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.acage-brand{ font-family:var(--mono); font-weight:700; letter-spacing:0.5px; font-size:15px; }
+.acage-brand-mark{ color:var(--cyan); }
+.acage-brand-sub{ color:var(--muted); font-weight:400; font-size:12px; margin-left:6px; }
+.acage-controls{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.acage-status{ display:flex; align-items:center; gap:6px; font-family:var(--mono); font-size:11px; letter-spacing:0.8px; padding:6px 10px; border-radius:20px; border:1px solid var(--line); background:var(--panel); }
+.acage-status .dot{ width:8px; height:8px; border-radius:50%; background:var(--cyan); box-shadow:0 0 8px var(--cyan); transition:all .3s; }
+.acage-status.critical .dot{ background:var(--red); box-shadow:0 0 10px var(--red); }
+.acage-status.critical{ border-color:rgba(255,107,107,0.4); }
+.acage-select, .acage-btn{ font-family:var(--sans); font-size:12.5px; padding:7px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--text); cursor:pointer; }
+.acage-btn{ background:var(--cyan); color:#08211f; font-weight:600; border:none; }
+.acage-btn:hover{ filter:brightness(1.08); }
+.acage-btn.ghost{ background:transparent; color:var(--muted); border:1px solid var(--line); font-weight:500; }
+.acage-btn:disabled{ opacity:0.5; cursor:not-allowed; }
+
+.acage-grid{ display:grid; grid-template-columns:1.3fr 0.95fr; grid-template-rows:auto auto; gap:14px; }
+@media (max-width:820px){ .acage-grid{ grid-template-columns:1fr; } }
+
+.acage-panel{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+.acage-panel-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+.acage-eyebrow{ font-family:var(--mono); font-size:11px; letter-spacing:1.2px; color:var(--muted); text-transform:uppercase; }
+.acage-hint{ font-family:var(--mono); font-size:10px; color:var(--cyan); }
+.acage-timestamp{ font-family:var(--mono); font-size:11px; color:var(--muted); }
+
+.acage-vitals{ grid-column:1; grid-row:1; }
+.acage-pulsewrap{ position:relative; background:var(--panel-alt); border-radius:8px; overflow:hidden; height:110px; }
+.acage-pulsewrap svg{ width:100%; height:100%; display:block; }
+.acage-sweep{ position:absolute; top:0; bottom:0; width:2px; background:linear-gradient(180deg, transparent, rgba(79,209,197,0.5), transparent); animation:acage-sweep 4s linear infinite; }
+.acage-status.critical ~ .acage-grid .acage-sweep, .acage-root.critical .acage-sweep{ background:linear-gradient(180deg, transparent, rgba(255,107,107,0.55), transparent); animation-duration:1.6s; }
+@keyframes acage-sweep{ 0%{ left:0%; } 100%{ left:100%; } }
+@media (prefers-reduced-motion:reduce){ .acage-sweep{ animation:none; display:none; } }
+
+.acage-metrics-row{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:12px; }
+.acage-metric{ background:var(--panel-alt); border-radius:8px; padding:8px 10px; }
+.acage-metric-label{ display:block; font-family:var(--mono); font-size:10px; color:var(--muted); letter-spacing:0.6px; }
+.acage-metric-value{ display:block; font-family:var(--mono); font-size:19px; font-weight:700; margin-top:2px; transition:color .3s; }
+.acage-metric-value.warn{ color:var(--amber); }
+.acage-metric-value.crit{ color:var(--red); }
+
+.acage-logs{ grid-column:1; grid-row:2; }
+.acage-log-body{ background:var(--panel-alt); border-radius:8px; height:180px; overflow-y:auto; padding:8px 10px; font-family:var(--mono); font-size:11.5px; line-height:1.7; }
+.acage-log-line{ white-space:pre-wrap; word-break:break-word; opacity:0; animation:acage-fadein .25s ease forwards; }
+@keyframes acage-fadein{ to{ opacity:1; } }
+.acage-log-line.info{ color:var(--muted); }
+.acage-log-line.warn{ color:var(--amber); }
+.acage-log-line.error{ color:var(--red); }
+.acage-log-line.ai{ color:var(--violet); }
+
+.acage-copilot{ grid-column:2; grid-row:1 / span 2; display:flex; flex-direction:column; }
+.acage-stepper{ list-style:none; margin:0 0 14px 0; padding:0; display:flex; flex-direction:column; gap:0; }
+.acage-stepper li{ position:relative; padding:6px 0 6px 24px; font-size:12.5px; color:var(--muted); font-family:var(--sans); }
+.acage-stepper li::before{ content:''; position:absolute; left:4px; top:13px; width:8px; height:8px; border-radius:50%; background:var(--line); border:2px solid var(--panel); }
+.acage-stepper li::after{ content:''; position:absolute; left:7.5px; top:21px; bottom:-6px; width:1px; background:var(--line); }
+.acage-stepper li:last-child::after{ display:none; }
+.acage-stepper li.active{ color:var(--text); font-weight:600; }
+.acage-stepper li.active::before{ background:var(--amber); box-shadow:0 0 6px var(--amber); }
+.acage-stepper li.done{ color:var(--cyan); }
+.acage-stepper li.done::before{ background:var(--cyan); }
+
+.acage-ai-output{ flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+.acage-placeholder{ color:var(--muted); font-size:12.5px; line-height:1.6; }
+.acage-ai-card{ background:var(--panel-alt); border-left:3px solid var(--violet); border-radius:6px; padding:10px 12px; animation:acage-fadein .3s ease; }
+.acage-ai-card-label{ display:block; font-family:var(--mono); font-size:10px; letter-spacing:0.8px; color:var(--violet); text-transform:uppercase; margin-bottom:4px; }
+.acage-ai-card p{ margin:0; font-size:12.5px; line-height:1.55; color:var(--text); }
+.acage-ai-card.ai-report{ border-left-color:var(--cyan); }
+.acage-ai-card.ai-report .acage-ai-card-label{ color:var(--cyan); }
+
+.acage-footnote{ margin-top:14px; font-size:11px; color:var(--muted); font-family:var(--sans); line-height:1.5; }
+</style>
+
+<div class="acage-root" id="acageRoot">
+  <div class="acage-topbar">
+    <div class="acage-brand"><span class="acage-brand-mark">◆</span> AGENTCAGE-AI<span class="acage-brand-sub">// cloud ops copilot — live preview</span></div>
+    <div class="acage-controls">
+      <div class="acage-status" id="acageStatus"><span class="dot"></span><span id="acageStatusText">HEALTHY</span></div>
+      <select class="acage-select" id="acageScenario">
+        <option value="ecommerce">E-commerce checkout crash</option>
+        <option value="hospital">Hospital DB memory pressure</option>
+        <option value="bank">Bank brute-force login attempt</option>
+        <option value="college">Exam platform CPU spike</option>
+      </select>
+      <button class="acage-btn" id="acageTrigger">Trigger Incident</button>
+      <button class="acage-btn ghost" id="acageReset">Reset</button>
+    </div>
+  </div>
+
+  <div class="acage-grid">
+    <section class="acage-panel acage-vitals">
+      <div class="acage-panel-head">
+        <span class="acage-eyebrow">System vitals</span>
+        <span class="acage-timestamp" id="acageClock"></span>
+      </div>
+      <div class="acage-pulsewrap">
+        <svg viewBox="0 0 800 110" preserveAspectRatio="none">
+          <path id="acagePulsePath" d="" fill="none" stroke="#4FD1C5" stroke-width="2"/>
+        </svg>
+        <div class="acage-sweep"></div>
+      </div>
+      <div class="acage-metrics-row">
+        <div class="acage-metric"><span class="acage-metric-label">CPU</span><span class="acage-metric-value" id="acageCpu">—</span></div>
+        <div class="acage-metric"><span class="acage-metric-label">MEMORY</span><span class="acage-metric-value" id="acageMem">—</span></div>
+        <div class="acage-metric"><span class="acage-metric-label">REQ/S</span><span class="acage-metric-value" id="acageReq">—</span></div>
+        <div class="acage-metric"><span class="acage-metric-label">ERROR RATE</span><span class="acage-metric-value" id="acageErr">—</span></div>
+      </div>
+    </section>
+
+    <section class="acage-panel acage-logs">
+      <div class="acage-panel-head">
+        <span class="acage-eyebrow">Log stream</span>
+        <span class="acage-hint">● live</span>
+      </div>
+      <div class="acage-log-body" id="acageLogBody"></div>
+    </section>
+
+    <aside class="acage-panel acage-copilot">
+      <div class="acage-panel-head"><span class="acage-eyebrow">AI copilot</span></div>
+      <ol class="acage-stepper" id="acageStepper">
+        <li data-step="detect">Detect anomaly</li>
+        <li data-step="analyze">Analyze logs</li>
+        <li data-step="cause">Explain probable cause</li>
+        <li data-step="fix">Suggest a fix</li>
+        <li data-step="alert">Alert engineering team</li>
+        <li data-step="report">Generate incident report</li>
+      </ol>
+      <div class="acage-ai-output" id="acageAiOutput">
+        <p class="acage-placeholder">Pick a scenario and click "Trigger Incident" to watch AgentCage-AI detect the problem, read the logs, and explain what's happening — the way it would at 2 AM with no engineer awake.</p>
+      </div>
+      <div class="acage-footnote">This preview calls Claude live to generate the cause / fix / report text from the simulated logs — standing in for the locally hosted LLM (Ollama) your real project would run.</div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  const scenarios = {
+    ecommerce: {
+      label: "E-commerce checkout crash",
+      baseline: {cpu:34, mem:41, req:860, err:0.3},
+      spike:    {cpu:97, mem:89, req:110, err:41},
+      calmLogs: [
+        "INFO  GET /api/products 200 42ms",
+        "INFO  POST /api/cart/add 200 18ms",
+        "INFO  checkout-svc heartbeat OK",
+        "INFO  db-pool: 12/50 connections in use"
+      ],
+      incidentLogs: [
+        {text:"WARN  checkout-svc: DB connection wait 1200ms", level:"warn"},
+        {text:"ERROR checkout-svc: connection pool exhausted (50/50)", level:"error"},
+        {text:"ERROR order-svc: upstream timeout calling checkout-svc", level:"error"},
+        {text:"ERROR checkout-svc: 502 Bad Gateway rate 38%", level:"error"},
+        {text:"WARN  lb: healthcheck failing on 3/6 checkout instances", level:"warn"},
+        {text:"ERROR checkout-svc: OutOfMemoryError in worker-4", level:"error"}
+      ],
+      fallback: {
+        cause: "The checkout service is throwing repeated database connection timeouts after a spike in concurrent orders, exhausting the connection pool.",
+        action: "Scale up the database connection pool and restart the checkout service pods to clear the stuck connections.",
+        report: "Checkout outage caused by DB connection pool exhaustion during peak traffic; service restarted and pool limits increased."
+      }
+    },
+    hospital: {
+      label: "Hospital records DB memory pressure",
+      baseline: {cpu:27, mem:52, req:205, err:0.1},
+      spike:    {cpu:74, mem:96, req:180, err:5},
+      calmLogs: [
+        "INFO  records-db heartbeat OK, mem 52%",
+        "INFO  GET /api/patient/:id 200 61ms",
+        "INFO  nightly backup job completed",
+        "INFO  cache hit ratio 94%"
+      ],
+      incidentLogs: [
+        {text:"WARN  records-db: memory usage 81% and rising", level:"warn"},
+        {text:"WARN  records-db: query cache evictions increasing", level:"warn"},
+        {text:"WARN  records-db: GC pause 480ms", level:"warn"},
+        {text:"ERROR records-db: slow query 4300ms on patient_history", level:"error"},
+        {text:"WARN  records-db: memory usage 96%, swap in use", level:"warn"},
+        {text:"ERROR records-db: connection refused, max_connections reached", level:"error"}
+      ],
+      fallback: {
+        cause: "Memory usage on the patient records database is climbing steadily, consistent with a slow memory leak in the query cache.",
+        action: "Restart the affected database node during a low-traffic window and cap the query cache size to prevent recurrence.",
+        report: "Early warning issued for memory pressure on the records DB before any doctor lost access; node restart scheduled preemptively."
+      }
+    },
+    bank: {
+      label: "Bank auth service brute-force attempt",
+      baseline: {cpu:21, mem:30, req:640, err:0.4},
+      spike:    {cpu:55, mem:34, req:660, err:38},
+      calmLogs: [
+        "INFO  auth-svc heartbeat OK",
+        "INFO  POST /api/login 200 22ms",
+        "INFO  POST /api/login 401 19ms",
+        "INFO  fraud-check: no anomalies"
+      ],
+      incidentLogs: [
+        {text:"WARN  auth-svc: 340 failed logins/min from 203.0.113.44", level:"warn"},
+        {text:"WARN  auth-svc: 620 failed logins/min from 203.0.113.44", level:"warn"},
+        {text:"ERROR auth-svc: 1000+ failed logins from single IP in 3 min", level:"error"},
+        {text:"WARN  fraud-check: credential-stuffing pattern detected", level:"warn"},
+        {text:"ERROR auth-svc: account lockouts triggered for 14 users", level:"error"},
+        {text:"WARN  security: source IP 203.0.113.44 flagged", level:"warn"}
+      ],
+      fallback: {
+        cause: "A single source IP has attempted over a thousand logins in a few minutes, matching the signature of a brute-force credential attack.",
+        action: "Temporarily block the offending IP and review authentication logs for any successful logins from it.",
+        report: "Brute-force attempt detected on the authentication service; source IP blocked and security team notified for log review."
+      }
+    },
+    college: {
+      label: "Exam platform CPU spike",
+      baseline: {cpu:44, mem:49, req:300, err:0.4},
+      spike:    {cpu:98, mem:93, req:305, err:11},
+      calmLogs: [
+        "INFO  exam-svc heartbeat OK, cpu 45%",
+        "INFO  POST /api/exam/answer 200 31ms",
+        "INFO  proctor-svc: session sync OK",
+        "INFO  exam-svc autoscale: 4/4 nodes"
+      ],
+      incidentLogs: [
+        {text:"WARN  exam-svc: CPU at 94% across all nodes", level:"warn"},
+        {text:"WARN  exam-svc: request queue depth 210", level:"warn"},
+        {text:"ERROR exam-svc: response time 8100ms on /api/exam/submit", level:"error"},
+        {text:"ERROR exam-svc: 503 Service Unavailable rate 12%", level:"error"},
+        {text:"WARN  autoscale: max node limit reached (4/4)", level:"warn"},
+        {text:"ERROR exam-svc: submission queue backlog 1200 requests", level:"error"}
+      ],
+      fallback: {
+        cause: "CPU usage on the exam platform is pinned near 100 percent, likely from the surge of students submitting simultaneously near the deadline.",
+        action: "Add another application server to the pool and stagger submission-triggered background jobs to spread the load.",
+        report: "Exam platform approached capacity under end-of-window load; additional capacity added before students lost access."
+      }
+    }
+  };
+
+  const root = document.getElementById('acageRoot');
+  const statusEl = document.getElementById('acageStatus');
+  const statusText = document.getElementById('acageStatusText');
+  const scenarioSelect = document.getElementById('acageScenario');
+  const triggerBtn = document.getElementById('acageTrigger');
+  const resetBtn = document.getElementById('acageReset');
+  const clockEl = document.getElementById('acageClock');
+  const logBody = document.getElementById('acageLogBody');
+  const pulsePath = document.getElementById('acagePulsePath');
+  const stepperEl = document.getElementById('acageStepper');
+  const aiOutput = document.getElementById('acageAiOutput');
+  const cpuEl = document.getElementById('acageCpu');
+  const memEl = document.getElementById('acageMem');
+  const reqEl = document.getElementById('acageReq');
+  const errEl = document.getElementById('acageErr');
+
+  let currentKey = 'ecommerce';
+  let scenario = scenarios[currentKey];
+  let mode = 'calm'; // calm | rising | hold
+  let busy = false;
+  let current = {cpu:scenario.baseline.cpu, mem:scenario.baseline.mem, req:scenario.baseline.req, err:scenario.baseline.err};
+  let target = {...scenario.baseline};
+  let pulseBuffer = new Array(80).fill(30);
+  let heartbeatTimer = null;
+  let calmLogTimer = null;
+
+  function rand(a,b){ return a + Math.random()*(b-a); }
+  function lerp(a,b,t){ return a + (b-a)*t; }
+  function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+  function fmtTime(){ return new Date().toLocaleTimeString('en-US',{hour12:false}); }
+  function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+  function tickClock(){ clockEl.textContent = fmtTime(); }
+  setInterval(tickClock, 1000); tickClock();
+
+  function pushLog(text, level){
+    const line = document.createElement('div');
+    line.className = 'acage-log-line ' + level;
+    line.textContent = '[' + fmtTime() + '] ' + text;
+    logBody.appendChild(line);
+    while(logBody.children.length > 40){ logBody.removeChild(logBody.firstChild); }
+    logBody.scrollTop = logBody.scrollHeight;
+  }
+
+  function metricClass(val, warnAt, critAt){
+    if(val >= critAt) return 'crit';
+    if(val >= warnAt) return 'warn';
+    return '';
+  }
+
+  function updateMetricDisplays(){
+    cpuEl.textContent = Math.round(current.cpu) + '%';
+    memEl.textContent = Math.round(current.mem) + '%';
+    reqEl.textContent = Math.round(current.req) + '/s';
+    errEl.textContent = current.err.toFixed(1) + '%';
+    cpuEl.className = 'acage-metric-value ' + metricClass(current.cpu, 70, 90);
+    memEl.className = 'acage-metric-value ' + metricClass(current.mem, 70, 90);
+    errEl.className = 'acage-metric-value ' + metricClass(current.err, 5, 20);
+  }
+
+  function drawPulse(){
+    const w = 800, h = 110, n = pulseBuffer.length;
+    let d = '';
+    for(let i=0;i<n;i++){
+      const x = (i/(n-1)) * w;
+      const y = h - (pulseBuffer[i]/100)*h;
+      d += (i===0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1) + ' ';
+    }
+    pulsePath.setAttribute('d', d);
+    pulsePath.setAttribute('stroke', mode==='calm' ? '#4FD1C5' : '#FF6B6B');
+  }
+
+  function heartbeat(){
+    if(mode==='calm'){
+      target = {
+        cpu: scenario.baseline.cpu + rand(-4,4),
+        mem: scenario.baseline.mem + rand(-3,3),
+        req: scenario.baseline.req + rand(-30,30),
+        err: Math.max(0, scenario.baseline.err + rand(-0.15,0.15))
+      };
+    } else if(mode==='rising'){
+      target = scenario.spike;
+    } else if(mode==='hold'){
+      target = {
+        cpu: scenario.spike.cpu + rand(-2,2),
+        mem: scenario.spike.mem + rand(-2,2),
+        req: scenario.spike.req + rand(-12,12),
+        err: Math.max(0, scenario.spike.err + rand(-1,1))
+      };
+    }
+    const speed = mode==='rising' ? 0.35 : 0.2;
+    current.cpu = lerp(current.cpu, target.cpu, speed);
+    current.mem = lerp(current.mem, target.mem, speed);
+    current.req = lerp(current.req, target.req, speed);
+    current.err = lerp(current.err, target.err, speed);
+    updateMetricDisplays();
+    pulseBuffer.shift();
+    pulseBuffer.push(Math.max(5, Math.min(98, current.cpu*0.55 + current.mem*0.45 + rand(-2,2))));
+    drawPulse();
+  }
+
+  function setStatus(critical){
+    statusEl.classList.toggle('critical', critical);
+    root.classList.toggle('critical', critical);
+    statusText.textContent = critical ? 'CRITICAL' : 'HEALTHY';
+  }
+
+  function resetStepper(){
+    stepperEl.querySelectorAll('li').forEach(li => li.classList.remove('active','done'));
+  }
+  function stepState(id, state){
+    const li = stepperEl.querySelector('[data-step="'+id+'"]');
+    if(!li) return;
+    li.classList.remove('active','done');
+    li.classList.add(state);
+  }
+
+  function renderAI(kind, text){
+    const labels = {cause:'Probable cause', fix:'Suggested fix', report:'Incident report'};
+    const placeholder = aiOutput.querySelector('.acage-placeholder');
+    if(placeholder) placeholder.remove();
+    const card = document.createElement('div');
+    card.className = 'acage-ai-card ai-' + kind;
+    card.innerHTML = '<span class="acage-ai-card-label">'+labels[kind]+'</span><p>'+escapeHtml(text)+'</p>';
+    aiOutput.appendChild(card);
+    aiOutput.scrollTop = aiOutput.scrollHeight;
+  }
+
+  function buildPrompt(s){
+    return "You are AgentCage-AI, an AI SRE copilot analyzing a production incident.\n\n" +
+      "Scenario: " + s.label + "\nLog excerpt:\n" +
+      s.incidentLogs.map(l=>l.text).join("\n") +
+      "\n\nRespond ONLY with valid JSON, no markdown fences, no preamble, in this exact shape:\n" +
+      '{"cause":"one plain-English sentence on the probable root cause","action":"one plain-English sentence recommending an immediate fix","report":"one sentence incident summary suitable for a report"}';
+  }
+
+  async function getAIAnalysis(s){
+    try{
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          model: "claude-sonnet-4-6",
+          max_tokens: 300,
+          messages: [{role:"user", content: buildPrompt(s)}]
+        })
+      });
+      const data = await res.json();
+      const text = data.content.map(b => b.text || "").join("\n");
+      const clean = text.replace(/```json|```/g,"").trim();
+      const parsed = JSON.parse(clean);
+      if(parsed.cause && parsed.action && parsed.report) return parsed;
+      throw new Error("unexpected shape");
+    }catch(e){
+      return s.fallback;
+    }
+  }
+
+  function startCalmLogs(){
+    clearInterval(calmLogTimer);
+    calmLogTimer = setInterval(()=>{
+      if(mode==='calm'){
+        const line = scenario.calmLogs[Math.floor(Math.random()*scenario.calmLogs.length)];
+        pushLog(line, 'info');
+      }
+    }, 1800);
+  }
+
+  function resetAll(){
+    mode = 'calm';
+    busy = false;
+    scenario = scenarios[currentKey];
+    current = {cpu:scenario.baseline.cpu, mem:scenario.baseline.mem, req:scenario.baseline.req, err:scenario.baseline.err};
+    target = {...scenario.baseline};
+    pulseBuffer = new Array(80).fill(30);
+    logBody.innerHTML = '';
+    resetStepper();
+    aiOutput.innerHTML = '<p class="acage-placeholder">Pick a scenario and click "Trigger Incident" to watch AgentCage-AI detect the problem, read the logs, and explain what\'s happening — the way it would at 2 AM with no engineer awake.</p>';
+    setStatus(false);
+    updateMetricDisplays();
+    drawPulse();
+    triggerBtn.disabled = false;
+    startCalmLogs();
+  }
+
+  async function triggerIncident(){
+    if(busy) return;
+    busy = true;
+    triggerBtn.disabled = true;
+    setStatus(true);
+    resetStepper();
+    aiOutput.innerHTML = '';
+
+    stepState('detect','active');
+    pushLog('Anomaly detected in vitals stream', 'warn');
+    mode = 'rising';
+    await sleep(1400);
+    mode = 'hold';
+
+    for(const line of scenario.incidentLogs){
+      pushLog(line.text, line.level);
+      await sleep(260);
+    }
+    stepState('detect','done');
+
+    stepState('analyze','active');
+    pushLog('AgentCage-AI: analyzing log stream...', 'ai');
+    const analysis = await getAIAnalysis(scenario);
+    await sleep(300);
+    stepState('analyze','done');
+
+    stepState('cause','active');
+    renderAI('cause', analysis.cause);
+    await sleep(500);
+    stepState('cause','done');
+
+    stepState('fix','active');
+    renderAI('fix', analysis.action);
+    await sleep(500);
+    stepState('fix','done');
+
+    stepState('alert','active');
+    pushLog('Paging on-call engineer via AgentCage-AI...', 'ai');
+    await sleep(600);
+    stepState('alert','done');
+
+    stepState('report','active');
+    renderAI('report', analysis.report);
+    await sleep(300);
+    stepState('report','done');
+
+    busy = false;
+    triggerBtn.disabled = false;
+  }
+
+  scenarioSelect.addEventListener('change', (e)=>{
+    if(busy) return;
+    currentKey = e.target.value;
+    resetAll();
+  });
+  triggerBtn.addEventListener('click', triggerIncident);
+  resetBtn.addEventListener('click', ()=>{ scenarioSelect.value = currentKey; resetAll(); });
+
+  heartbeatTimer = setInterval(heartbeat, 300);
+  resetAll();
+})();
+</script>
